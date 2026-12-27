@@ -20,9 +20,9 @@ best right tail. The desk therefore blends both, sized for a tournament:
   when the 5-day trend breaks), 2%-of-spot wing, max loss 2.2-2.6% of equity
   per sleeve, take profit at 55% of credit, stop at 1.6x credit.
 - **Trend debit verticals (convexity)** on SPY, QQQ, BTC and ETH: at-the-money
-  long leg, short leg 2.5% (US) / 5% (crypto) away in the momentum direction,
+  long leg, short leg 2.5% (US) / 3.5% (crypto) away in the momentum direction,
   premium budget 0.7-1.1% of equity per sleeve, take profit +85%, stop -52%.
-- **BTC put credit vertical** on Deribit when both legs pass the venue's
+- **ETH put credit vertical** on Deribit when both legs pass the venue's
   spread gate (quoted spread at most 8.5% of mid, inside the 10% fill rule).
 - Wings are always bought before the short leg sells, so every structure is
   defined-risk from its first fill; a failed leg unwinds the structure.

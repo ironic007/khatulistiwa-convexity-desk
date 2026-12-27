@@ -407,7 +407,7 @@ class Desk:
         kind = "C" if direction > 0 else "P"
         long_row = self.pick_deribit(underlying, kind, spot, today)
         short_row = self.pick_deribit(underlying, kind,
-                                      spot * (1 + 0.05 * direction), today)
+                                      spot * (1 + 0.035 * direction), today)
         if not long_row or not short_row:
             return
         q_long = self.deribit_quote(currency, long_row["symbol"])
@@ -432,16 +432,17 @@ class Desk:
                              "premium_est": debit * qty})
 
     def crypto_credit(self, sleeve, equity, scale, today):
-        data = self.feeds.yahoo("BTC-USD")
+        # ETH put wings quote tight enough for the spread gate; BTC wings do not
+        data = self.feeds.yahoo("ETH-USD")
         spot = data["spot"]
         if mom(data["closes"], 5) < -0.02:
             return
-        short_row = self.pick_deribit("BTC-USD", "P", spot * 0.965, today)
-        wing_row = self.pick_deribit("BTC-USD", "P", spot * 0.935, today)
+        short_row = self.pick_deribit("ETH-USD", "P", spot * 0.967, today)
+        wing_row = self.pick_deribit("ETH-USD", "P", spot * 0.935, today)
         if not short_row or not wing_row:
             return
-        q_short = self.deribit_quote("BTC", short_row["symbol"])
-        q_wing = self.deribit_quote("BTC", wing_row["symbol"])
+        q_short = self.deribit_quote("ETH", short_row["symbol"])
+        q_wing = self.deribit_quote("ETH", wing_row["symbol"])
         if not q_short or not q_wing:
             return
         if q_short["spread_frac"] > 0.095 or q_wing["spread_frac"] > 0.095:
@@ -452,8 +453,9 @@ class Desk:
         if credit <= 0 or width <= credit:
             return
         budget = equity * 0.018 * scale
-        qty = max(0.01, math.floor(budget / (width - credit) / 0.01) * 0.01)
-        qty = min(qty, math.floor(0.18 * equity / spot / 0.01) * 0.01)
+        qty = max(0.1, math.floor(budget / (width - credit) / 0.1) * 0.1)
+        qty = min(qty, math.floor(0.18 * equity / spot / 0.1) * 0.1)
+        qty = round(qty, 1)
         qty = round(qty, 2)
         legs = [{"symbol": wing_row["symbol"], "side": "buy", "qty": qty, "mult": 1},
                 {"symbol": short_row["symbol"], "side": "sell", "qty": qty, "mult": 1}]
@@ -538,8 +540,8 @@ class Desk:
                                 "btc_debit", "BTC-USD", "BTC", equity, scale, today)),
                             ("eth_debit", lambda: self.crypto_debit(
                                 "eth_debit", "ETH-USD", "ETH", equity, scale, today)),
-                            ("btc_credit", lambda: self.crypto_credit(
-                                "btc_credit", equity, scale, today))]
+                            ("eth_credit", lambda: self.crypto_credit(
+                                "eth_credit", equity, scale, today))]
             open_sleeves = {s["sleeve"] for s in self.state["structures"]}
             for name, fn in sleeves:
                 if name in open_sleeves:
