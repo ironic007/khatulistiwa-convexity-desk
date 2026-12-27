@@ -423,7 +423,7 @@ class Desk:
         step = 0.01 if currency == "BTC" else 0.1
         budget = equity * (0.009 if currency == "BTC" else 0.007) * scale
         qty = max(step, math.floor(budget / debit / step) * step)
-        qty = min(qty, math.floor(0.18 * equity / spot / step) * step)
+        qty = min(qty, math.floor(0.60 * equity / spot / step) * step)
         qty = round(qty, 2 if currency == "BTC" else 1)
         legs = [{"symbol": long_row["symbol"], "side": "buy", "qty": qty, "mult": 1},
                 {"symbol": short_row["symbol"], "side": "sell", "qty": qty, "mult": 1}]
@@ -454,7 +454,7 @@ class Desk:
             return
         budget = equity * 0.018 * scale
         qty = max(0.1, math.floor(budget / (width - credit) / 0.1) * 0.1)
-        qty = min(qty, math.floor(0.18 * equity / spot / 0.1) * 0.1)
+        qty = min(qty, math.floor(0.60 * equity / spot / 0.1) * 0.1)
         qty = round(qty, 1)
         qty = round(qty, 2)
         legs = [{"symbol": wing_row["symbol"], "side": "buy", "qty": qty, "mult": 1},
