@@ -124,6 +124,19 @@ class Venue:
             data = resp.json()
         except ValueError:
             data = {"raw": resp.text[:200]}
+        order = data.get("order", {}) if isinstance(data, dict) else {}
+        # fills land asynchronously; poll until the order is final
+        for _ in range(15):
+            if order.get("status") in ("filled", "rejected", "cancelled", "expired"):
+                break
+            if not order.get("id"):
+                break
+            time.sleep(2)
+            got = self.call("GET", f"/v1/orders/{order['id']}")
+            if got.ok:
+                fresh = got.json()
+                order = fresh.get("order", fresh)
+                data = {"order": order}
         return resp.status_code, data
 
 
@@ -212,7 +225,7 @@ class Desk:
         chosen = None
         for exp in expiries:
             days = (datetime.fromisoformat(exp).date() - today).days
-            if 2 <= days <= 9:
+            if 3 <= days <= 9:
                 chosen = exp
                 break
         if chosen is None and expiries:
@@ -233,7 +246,7 @@ class Desk:
         chosen = expiries[0]
         for exp in expiries:
             days = (datetime.fromisoformat(exp).date() - today).days
-            if days >= 3:
+            if days >= 5:
                 chosen = exp
                 break
         near = [r for r in rows if r["expiration"] == chosen]
@@ -401,7 +414,7 @@ class Desk:
         q_short = self.deribit_quote(currency, short_row["symbol"])
         if not q_long or not q_short:
             return
-        if q_long["spread_frac"] > 0.085 or q_short["spread_frac"] > 0.085:
+        if q_long["spread_frac"] > 0.095 or q_short["spread_frac"] > 0.095:
             self.log({"event": "spread_gate_skip", "sleeve": sleeve})
             return
         debit = q_long["ask"] - q_short["bid"]
@@ -410,6 +423,7 @@ class Desk:
         step = 0.01 if currency == "BTC" else 0.1
         budget = equity * (0.009 if currency == "BTC" else 0.007) * scale
         qty = max(step, math.floor(budget / debit / step) * step)
+        qty = min(qty, math.floor(0.18 * equity / spot / step) * step)
         qty = round(qty, 2 if currency == "BTC" else 1)
         legs = [{"symbol": long_row["symbol"], "side": "buy", "qty": qty, "mult": 1},
                 {"symbol": short_row["symbol"], "side": "sell", "qty": qty, "mult": 1}]
@@ -430,7 +444,7 @@ class Desk:
         q_wing = self.deribit_quote("BTC", wing_row["symbol"])
         if not q_short or not q_wing:
             return
-        if q_short["spread_frac"] > 0.085 or q_wing["spread_frac"] > 0.085:
+        if q_short["spread_frac"] > 0.095 or q_wing["spread_frac"] > 0.095:
             self.log({"event": "spread_gate_skip", "sleeve": sleeve})
             return
         credit = q_short["bid"] - q_wing["ask"]
@@ -439,6 +453,7 @@ class Desk:
             return
         budget = equity * 0.018 * scale
         qty = max(0.01, math.floor(budget / (width - credit) / 0.01) * 0.01)
+        qty = min(qty, math.floor(0.18 * equity / spot / 0.01) * 0.01)
         qty = round(qty, 2)
         legs = [{"symbol": wing_row["symbol"], "side": "buy", "qty": qty, "mult": 1},
                 {"symbol": short_row["symbol"], "side": "sell", "qty": qty, "mult": 1}]
